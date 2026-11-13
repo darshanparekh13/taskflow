@@ -29,12 +29,12 @@ export const useNotifications = (query: NotificationsQuery) =>
     placeholderData: keepPreviousData,
   });
 
-// shortcut: polls every 30s; Phase 5 adds the realtime notification.created event
+// realtime notification.created invalidates this; the slow poll is only a safety net
 export const useUnreadCount = () =>
   useQuery({
     queryKey: [...all, 'unread'],
     queryFn: notificationsApi.unreadCount,
-    refetchInterval: 30_000,
+    refetchInterval: 120_000,
     select: (r) => r.count,
   });
 

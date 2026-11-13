@@ -10,6 +10,7 @@ import { newId } from '../seed/rng';
 import { summaryOf, toTask } from '../serialize';
 import {
   checkRefs,
+  emitTask,
   loadStageIn,
   loadTask,
   logTask,
@@ -49,6 +50,7 @@ export function registerTaskActions(router: MockRouter) {
       ctx.body,
     );
     const stage = move(user, task, input.stageId, input.order);
+    emitTask(task, 'task.moved', user.id);
     const warning = wipWarning(stage);
     return ok(toTask(getDb(), task), warning ? { warning } : undefined);
   });

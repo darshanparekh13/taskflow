@@ -5,7 +5,8 @@ import { requireUser } from '../auth';
 import { getDb } from '../db';
 import { ok } from '../http';
 import type { MockRouter } from '../router';
-import { toProject, toTask, toUserSummary } from '../serialize';
+import { channelsOf } from '../chat-ops';
+import { toMessage, toProject, toTask, toUserSummary } from '../serialize';
 import { parseBody } from '../validate';
 
 const MAX = 5;
@@ -32,6 +33,7 @@ export function registerSearch(router: MockRouter) {
     const db = getDb();
     const projects = visibleProjects(user);
     const ids = new Set(projects.map((p) => p.id));
+    const myChannels = new Set(channelsOf(user.id).map((c) => c.id));
 
     const result: SearchResult = {
       projects: wanted.has('project')
@@ -52,9 +54,15 @@ export function registerSearch(router: MockRouter) {
             .slice(0, MAX)
             .map(toUserSummary)
         : [],
-      // shortcut: files arrive in Phase 6 and messages in Phase 5; extended there
+      // shortcut: files arrive in Phase 6; extended there
       files: [],
-      messages: [],
+      messages: wanted.has('message')
+        ? db.messages
+            .filter((m) => myChannels.has(m.channelId) && !m.deletedAt && has(m.body))
+            .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+            .slice(0, MAX)
+            .map((m) => toMessage(db, m))
+        : [],
     };
     return ok(result);
   });

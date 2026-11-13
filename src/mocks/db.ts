@@ -125,6 +125,29 @@ export interface StatusUpdateCommentRecord extends Soft {
   createdAt: string;
 }
 
+export interface MessageRecord {
+  id: string;
+  channelId: string;
+  senderId: string;
+  body: string;
+  /** File ids (files arrive in Phase 6). */
+  attachmentIds: string[];
+  replyToMessageId: string | null;
+  mentions: string[];
+  reactions: Reaction[];
+  editedAt: string | null;
+  /** Tombstone: body/attachments are blanked when set (docs/API_SPEC_CHANGES.md #5). */
+  deletedAt: string | null;
+  createdAt: string;
+}
+
+export interface ChannelStateRecord {
+  channelId: string;
+  userId: string;
+  lastReadAt: string | null;
+  isMuted: boolean;
+}
+
 export interface ActivityRecord {
   id: string;
   projectId: string | null;
@@ -176,10 +199,12 @@ export interface Db {
   statusUpdateComments: StatusUpdateCommentRecord[];
   /** Only users who changed their preferences have an entry; defaults otherwise. */
   notificationPrefs: Record<string, NotificationPreferences>;
+  messages: MessageRecord[];
+  channelStates: ChannelStateRecord[];
 }
 
 /** Bump when the Db shape changes: stored data with another version is re-seeded. */
-export const DB_VERSION = 4;
+export const DB_VERSION = 5;
 const KEY = 'taskflow.mock.db';
 
 let db: Db | null = null;

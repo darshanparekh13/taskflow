@@ -4,6 +4,7 @@ import { NavLink } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCan } from '@/features/auth/hooks';
+import { useChannels } from '@/features/messaging/hooks';
 import { useFavoriteProjects } from '@/features/projects/hooks';
 import { cn } from '@/lib/utils';
 import { NAV_FOOTER, NAV_MAIN, type NavItem } from '../nav';
@@ -18,10 +19,12 @@ function NavEntry({
   item,
   collapsed,
   onNavigate,
+  badge,
 }: {
   item: NavItem;
   collapsed?: boolean;
   onNavigate?: () => void;
+  badge?: number;
 }) {
   const link = (
     <NavLink
@@ -30,14 +33,29 @@ function NavEntry({
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
-          'flex h-9 items-center gap-3 rounded-md px-2.5 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'relative flex h-9 items-center gap-3 rounded-md px-2.5 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           isActive && 'bg-accent text-foreground',
           collapsed && 'justify-center px-0',
         )
       }
     >
       <item.icon className="size-4 shrink-0" aria-hidden />
-      {collapsed ? <span className="sr-only">{item.label}</span> : item.label}
+      {collapsed ? (
+        <span className="sr-only">{item.label}</span>
+      ) : (
+        <span className="flex-1">{item.label}</span>
+      )}
+      {!!badge && (
+        <span
+          className={cn(
+            'rounded-full bg-primary px-1.5 text-[10px] font-semibold tabular-nums text-primary-foreground',
+            collapsed && 'absolute right-1 top-1',
+          )}
+          aria-label={`${badge} unread`}
+        >
+          {badge > 99 ? '99+' : badge}
+        </span>
+      )}
     </NavLink>
   );
   if (!collapsed) return link;
@@ -82,6 +100,8 @@ function FavoriteProjects({ onNavigate }: { onNavigate?: () => void }) {
 export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
   const can = useCan();
   const visible = (items: NavItem[]) => items.filter((i) => !i.visible || i.visible(can));
+  const { data: channels } = useChannels();
+  const unread = (channels ?? []).reduce((n, c) => n + (c.isMuted ? 0 : c.unreadCount), 0);
 
   return (
     <div className="flex h-full flex-col bg-sidebar">
@@ -94,7 +114,12 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
       <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">
         {visible(NAV_MAIN).map((item) => (
           <Fragment key={item.to}>
-            <NavEntry item={item} collapsed={collapsed} onNavigate={onNavigate} />
+            <NavEntry
+              item={item}
+              collapsed={collapsed}
+              onNavigate={onNavigate}
+              badge={item.to === '/messages' ? unread : undefined}
+            />
             {item.to === '/projects' && !collapsed && <FavoriteProjects onNavigate={onNavigate} />}
           </Fragment>
         ))}

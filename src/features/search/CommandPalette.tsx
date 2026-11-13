@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { FolderKanban, Loader2, Search } from 'lucide-react';
+import { FolderKanban, Loader2, MessageSquare, Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -38,7 +38,8 @@ export function CommandPalette({ open, onOpenChange }: Props) {
   const term = useDebounced(q.trim(), 200);
   const { data, isFetching } = useQuery({
     queryKey: ['search', term],
-    queryFn: () => api.get<SearchResult>('/search', { q: term, types: 'project,task,user' }),
+    queryFn: () =>
+      api.get<SearchResult>('/search', { q: term, types: 'project,task,user,message' }),
     enabled: open && term.length > 0,
     staleTime: 10_000,
   });
@@ -51,7 +52,10 @@ export function CommandPalette({ open, onOpenChange }: Props) {
     navigate(to);
   };
   const pages = NAV_MAIN.filter((n) => n.label.toLowerCase().includes(q.toLowerCase()));
-  const hits = term && data ? data.projects.length + data.tasks.length + data.users.length : 0;
+  const hits =
+    term && data
+      ? data.projects.length + data.tasks.length + data.users.length + data.messages.length
+      : 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -131,6 +135,21 @@ export function CommandPalette({ open, onOpenChange }: Props) {
                     <span className="ml-auto truncate text-xs text-muted-foreground">
                       {u.email}
                     </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {!!data?.messages.length && term && (
+              <CommandGroup heading="Messages">
+                {data.messages.map((m) => (
+                  <CommandItem
+                    key={m.id}
+                    value={`message-${m.id}`}
+                    onSelect={() => go(`/messages/${m.channelId}`)}
+                  >
+                    <MessageSquare className="size-4 text-muted-foreground" />
+                    <span className="shrink-0 text-xs font-medium">{m.sender.name}</span>
+                    <span className="truncate text-muted-foreground">{m.body}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>

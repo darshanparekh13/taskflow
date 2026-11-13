@@ -11,6 +11,7 @@ import { summaryOf, toStage, toTask } from '../serialize';
 import {
   checkRefs,
   datesIssue,
+  emitTask,
   datesOk,
   filterTasks,
   loadStageIn,
@@ -209,6 +210,7 @@ export function registerTasks(router: MockRouter) {
       logTask(user, task, 'MOVED', [{ field: 'stage', from: from.name, to: to.name }]);
       warning = wipWarning(to);
     }
+    emitTask(task, 'task.updated', user.id);
     return ok(toTask(getDb(), task), warning ? { warning } : undefined);
   });
 

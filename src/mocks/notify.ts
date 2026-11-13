@@ -5,7 +5,9 @@ import {
   type NotificationType,
 } from '@/types/api';
 import { getDb, nowIso, type Db, type UserRecord } from './db';
+import { emit } from './realtime';
 import { newId } from './seed/rng';
+import { toNotification } from './serialize';
 
 const EMAIL_BY_DEFAULT: NotificationType[] = [
   'TASK_ASSIGNED',
@@ -40,7 +42,7 @@ export function notify({ userIds, actor, ...n }: NotifyInput) {
   const db = getDb();
   for (const userId of new Set(userIds)) {
     if (userId === actor?.id || !prefsOf(db, userId)[n.type].inApp) continue;
-    db.notifications.push({
+    const record = {
       id: newId(),
       userId,
       actorId: actor?.id ?? null,
@@ -48,6 +50,8 @@ export function notify({ userIds, actor, ...n }: NotifyInput) {
       createdAt: nowIso(),
       deletedAt: null,
       ...n,
-    });
+    };
+    db.notifications.push(record);
+    emit([userId], { type: 'notification.created', data: toNotification(db, record) });
   }
 }

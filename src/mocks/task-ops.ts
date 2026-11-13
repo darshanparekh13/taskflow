@@ -4,6 +4,8 @@ import { alive, logActivity } from './access';
 import { getDb, nowIso, type StageRecord, type TaskRecord, type UserRecord } from './db';
 import { fail, notFound } from './http';
 import { notify } from './notify';
+import { emit } from './realtime';
+import { toTask } from './serialize';
 import { dateOnly } from './handlers/project-schemas';
 
 export const taskName = (t: TaskRecord) => `${t.key} ${t.title}`;
@@ -156,4 +158,13 @@ export function filterTasks(tasks: TaskRecord[], q: URLSearchParams): TaskRecord
       (!q.get('dueTo') || (!!t.dueDate && t.dueDate <= q.get('dueTo')!)) &&
       (q.get('overdue') !== 'true' || (!!t.dueDate && t.dueDate < today && !t.completedAt)),
   );
+}
+
+/** Realtime fan-out of a task change to the other project members. */
+export function emitTask(task: TaskRecord, type: 'task.updated' | 'task.moved', actorId: string) {
+  const db = getDb();
+  const members = alive(db.members)
+    .filter((m) => m.projectId === task.projectId && m.userId !== actorId)
+    .map((m) => m.userId);
+  emit(members, { type, data: toTask(db, task) });
 }

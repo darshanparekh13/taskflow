@@ -803,3 +803,14 @@ export interface SearchResult {
   files: FileItem[];
   messages: Message[];
 }
+
+// Realtime (§4.11 note): WebSocket `/ws` events; simulated in mock mode.
+export type RealtimeEvent =
+  | { type: 'message.created'; data: Message }
+  | { type: 'message.updated'; data: Message }
+  | { type: 'message.deleted'; data: { id: string; channelId: string } }
+  | { type: 'typing'; data: { channelId: string; user: UserSummary } }
+  | { type: 'notification.created'; data: Notification }
+  | { type: 'task.updated'; data: Task }
+  | { type: 'task.moved'; data: Task };
+export type RealtimeEventType = RealtimeEvent['type'];

@@ -57,7 +57,10 @@ export const router = createBrowserRouter([
                     path: 'updates',
                     lazy: () => import('@/features/status-updates/pages/ProjectUpdatesPage'),
                   },
-                  comingSoon('chat', 'Chat', 5),
+                  {
+                    path: 'chat',
+                    lazy: () => import('@/features/messaging/pages/ProjectChatPage'),
+                  },
                   comingSoon('files', 'Files', 6),
                   comingSoon('time', 'Time', 6),
                   {
@@ -74,7 +77,11 @@ export const router = createBrowserRouter([
                   },
                 ],
               },
-              comingSoon('messages', 'Messages', 5),
+              { path: 'messages', lazy: () => import('@/features/messaging/pages/MessagesPage') },
+              {
+                path: 'messages/:channelId',
+                lazy: () => import('@/features/messaging/pages/MessagesPage'),
+              },
               {
                 path: 'notifications',
                 lazy: () => import('@/features/notifications/pages/NotificationsPage'),

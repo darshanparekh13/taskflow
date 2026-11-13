@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Dialog, DialogTitle, SheetContent } from '@/components/ui/dialog';
 import { useMeSync } from '@/features/auth/hooks';
+import { RealtimeBridge } from '../RealtimeBridge';
 import { cn } from '@/lib/utils';
 import { useUi } from '@/stores/ui';
 import { Sidebar } from './Sidebar';
@@ -16,6 +17,7 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen">
+      <RealtimeBridge />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:shadow-raised"

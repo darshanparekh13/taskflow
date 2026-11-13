@@ -1,4 +1,5 @@
 import type { Db } from '../db';
+import { seedMessages } from './messages';
 import { seedProjects } from './projects';
 import { createRng } from './rng';
 import { seedTaskDetails } from './task-details';
@@ -18,6 +19,7 @@ export function createSeed(now: Date): Omit<Db, 'version'> {
       .map((m) => m.userId);
   const details = seedTaskDetails(rng, now, projects.tasks, users, membersOf);
   const updates = seedUpdates(rng, now, { ...projects, ...details, users });
+  const chat = seedMessages(rng, now, users, projects.channels);
   return {
     users,
     roles: seedRoles(rng),
@@ -32,5 +34,8 @@ export function createSeed(now: Date): Omit<Db, 'version'> {
       a.createdAt.localeCompare(b.createdAt),
     ),
     notificationPrefs: {},
+    channels: [...projects.channels, ...chat.channels],
+    messages: chat.messages,
+    channelStates: chat.channelStates,
   };
 }

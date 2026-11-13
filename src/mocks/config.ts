@@ -6,6 +6,8 @@ export interface MockConfig {
   /** Debug toggle: randomly fail requests with INTERNAL_ERROR. */
   failuresEnabled: boolean;
   failureRate: number;
+  /** Fake activity from other users (chat, notifications, task moves). */
+  simulateRealtime: boolean;
 }
 
 const KEY = 'taskflow.mock.config';
@@ -15,10 +17,12 @@ const DEFAULTS: MockConfig = {
   maxLatencyMs: 600,
   failuresEnabled: false,
   failureRate: 0.1,
+  simulateRealtime: true,
 };
 
 function load(): MockConfig {
-  if (import.meta.env.MODE === 'test') return { ...DEFAULTS, latencyEnabled: false };
+  if (import.meta.env.MODE === 'test')
+    return { ...DEFAULTS, latencyEnabled: false, simulateRealtime: false };
   try {
     return {
       ...DEFAULTS,

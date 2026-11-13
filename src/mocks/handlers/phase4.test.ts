@@ -185,5 +185,17 @@ describe('activity (4.13) & search (4.17)', () => {
     expect(typed.body.data.users.map((u) => u.name)).toEqual(['Priya Shah']);
     expect(typed.body.data.tasks).toHaveLength(0);
     expect((await call('GET', '/search', { token: guest })).status).toBe(422);
+    const msgs = await call<SearchResult>('GET', '/search', {
+      token: guest,
+      query: { q: 'the', types: 'message' },
+    });
+    const guestId = getDb().users.find((u) => u.email === 'guest@taskflow.test')!.id;
+    const mine = new Set(
+      getDb()
+        .channels.filter((c) => c.memberIds.includes(guestId))
+        .map((c) => c.id),
+    );
+    expect(msgs.body.data.messages.length).toBeGreaterThan(0);
+    expect(msgs.body.data.messages.every((m) => mine.has(m.channelId))).toBe(true);
   });
 });

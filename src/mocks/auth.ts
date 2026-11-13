@@ -25,7 +25,12 @@ export const activeUser = (db: Db, id: string) =>
 /** 🔒 – resolves the bearer token to an active user or throws UNAUTHENTICATED. */
 export function requireUser(ctx: MockContext): UserRecord {
   const header = ctx.req.headers.Authorization ?? ctx.req.headers.authorization ?? '';
-  const [, userId, exp] = header.replace(/^Bearer /, '').split('.');
+  return userFromToken(header.replace(/^Bearer /, ''));
+}
+
+/** Also used by the realtime socket handshake. */
+export function userFromToken(token: string): UserRecord {
+  const [, userId, exp] = token.split('.');
   if (!userId || !exp) return fail('UNAUTHENTICATED', 'Missing or invalid access token');
   if (Number(exp) < Date.now()) return fail('UNAUTHENTICATED', 'Access token expired');
   return activeUser(getDb(), userId) ?? fail('UNAUTHENTICATED', 'User no longer has access');

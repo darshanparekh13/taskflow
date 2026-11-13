@@ -1,8 +1,10 @@
 import type {
   ActivityLog,
+  Channel,
   Comment,
-  Notification,
   Label,
+  Message,
+  Notification,
   Project,
   ProjectMember,
   Stage,
@@ -15,10 +17,12 @@ import type {
 } from '@/types/api';
 import type {
   ActivityRecord,
+  ChannelRecord,
   CommentRecord,
   Db,
   LabelRecord,
   MemberRecord,
+  MessageRecord,
   NotificationRecord,
   ProjectRecord,
   StageRecord,
@@ -130,3 +134,39 @@ export const toActivity = (db: Db, { actorId, ...a }: ActivityRecord): ActivityL
   ...a,
   actor: summaryOf(db, actorId),
 });
+
+export function toMessage(db: Db, { senderId, attachmentIds: _a, ...m }: MessageRecord): Message {
+  // shortcut: attachments resolve to FileItems once files exist (Phase 6)
+  return { ...m, sender: summaryOf(db, senderId), attachments: [] };
+}
+
+export function toChannel(db: Db, c: ChannelRecord, viewerId: string): Channel {
+  const msgs = db.messages.filter((m) => m.channelId === c.id);
+  const last = msgs.reduce<MessageRecord | null>(
+    (a, m) => (!a || m.createdAt > a.createdAt ? m : a),
+    null,
+  );
+  const state = db.channelStates.find((s) => s.channelId === c.id && s.userId === viewerId);
+  const unread = msgs.filter(
+    (m) =>
+      !m.deletedAt &&
+      m.senderId !== viewerId &&
+      (!state?.lastReadAt || m.createdAt > state.lastReadAt),
+  ).length;
+  // DMs have no name: show the other person
+  const name =
+    c.type === 'DIRECT'
+      ? summaryOf(db, c.memberIds.find((id) => id !== viewerId) ?? viewerId).name
+      : c.name;
+  return {
+    id: c.id,
+    type: c.type,
+    name,
+    projectId: c.projectId,
+    members: c.memberIds.map((id) => summaryOf(db, id)),
+    lastMessage: last && toMessage(db, last),
+    unreadCount: unread,
+    isMuted: state?.isMuted ?? false,
+    createdAt: c.createdAt,
+  };
+}
