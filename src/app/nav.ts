@@ -40,6 +40,7 @@ export const NAV_FOOTER: NavItem[] = [
     to: '/admin',
     label: 'Admin',
     icon: Shield,
-    visible: (can) => can('user.update') || can('role.read'),
+    // Admin area is for admins only; MANAGER keeps API-level role.read (§5) but gets no Admin UI.
+    visible: (can) => can('user.update') || can('role.manage'),
   },
 ];

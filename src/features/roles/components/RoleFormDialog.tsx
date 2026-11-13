@@ -35,9 +35,11 @@ export function RoleFormDialog({ open, onOpenChange, onCreated }: RoleFormDialog
     defaultValues: { name: '', description: '' },
   });
 
+  // `reset` is stable; `form` is not (new object on every formState change).
+  const { reset } = form;
   useEffect(() => {
-    if (open) form.reset();
-  }, [open, form]);
+    if (open) reset();
+  }, [open, reset]);
 
   const submit = (v: RoleForm) =>
     create.mutate(

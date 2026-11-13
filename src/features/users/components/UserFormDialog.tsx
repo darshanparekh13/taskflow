@@ -40,14 +40,17 @@ export function UserFormDialog({ open, onOpenChange, user }: UserFormDialogProps
   const form = useForm<UserForm>({ resolver: zodResolver(userFormSchema), defaultValues: empty });
   const { errors } = form.formState;
 
+  // Depend on `reset` (stable), not `form`: RHF returns a new `form` object whenever formState
+  // changes, which re-ran this effect on the first keystroke and wiped the input.
+  const { reset } = form;
   useEffect(() => {
     if (open)
-      form.reset(
+      reset(
         user
           ? { name: user.name, email: user.email, role: user.role, jobTitle: user.jobTitle ?? '' }
           : empty,
       );
-  }, [open, user, form]);
+  }, [open, user, reset]);
 
   const onError = (e: unknown) =>
     applyServerErrors(e, form.setError, ['name', 'email', 'role', 'jobTitle']);

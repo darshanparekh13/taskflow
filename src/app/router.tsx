@@ -62,7 +62,7 @@ export const router = createBrowserRouter([
               },
               {
                 path: 'admin',
-                element: <RequirePermission any={['user.update', 'role.read']} />,
+                element: <RequirePermission any={['user.update', 'role.manage']} />,
                 children: [
                   {
                     element: (
@@ -88,7 +88,7 @@ export const router = createBrowserRouter([
                       },
                       {
                         path: 'roles',
-                        element: <RequirePermission any={['role.read']} />,
+                        element: <RequirePermission any={['role.manage']} />,
                         children: [
                           {
                             index: true,

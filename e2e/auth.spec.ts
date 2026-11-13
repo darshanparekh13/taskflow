@@ -31,11 +31,11 @@ test('role-based menu and admin guard', async ({ page }) => {
   await expect(page.getByText("You don't have access to this page")).toBeVisible();
 });
 
-test('manager sees roles read-only; sign out ends the session', async ({ page }) => {
+test('manager has no admin area; sign out ends the session', async ({ page }) => {
   await loginAs(page, 'Manager');
-  await page.getByRole('link', { name: 'Admin' }).click();
-  await expect(page).toHaveURL(/\/admin\/roles/);
-  await expect(page.getByRole('button', { name: 'Save permissions' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+  await page.goto('/admin/roles');
+  await expect(page.getByText("You don't have access to this page")).toBeVisible();
 
   await page.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
