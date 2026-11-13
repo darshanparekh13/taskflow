@@ -61,8 +61,8 @@ export const router = createBrowserRouter([
                     path: 'chat',
                     lazy: () => import('@/features/messaging/pages/ProjectChatPage'),
                   },
-                  comingSoon('files', 'Files', 6),
-                  comingSoon('time', 'Time', 6),
+                  { path: 'files', lazy: () => import('@/features/files/pages/ProjectFilesPage') },
+                  { path: 'time', lazy: () => import('@/features/time/pages/ProjectTimePage') },
                   {
                     path: 'activity',
                     lazy: () => import('@/features/activity/pages/ProjectActivityPage'),
@@ -86,9 +86,9 @@ export const router = createBrowserRouter([
                 path: 'notifications',
                 lazy: () => import('@/features/notifications/pages/NotificationsPage'),
               },
-              comingSoon('time', 'Time', 6),
+              { path: 'time', lazy: () => import('@/features/time/pages/TimesheetPage') },
               comingSoon('reports', 'Reports', 7),
-              comingSoon('files', 'Files', 6),
+              { path: 'files', lazy: () => import('@/features/files/pages/FilesPage') },
               { path: 'team', lazy: () => import('@/features/users/pages/TeamPage') },
               {
                 path: 'settings',

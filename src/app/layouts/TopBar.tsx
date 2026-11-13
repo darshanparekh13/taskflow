@@ -16,6 +16,7 @@ import {
 import { useCurrentUser, useLogout } from '@/features/auth/hooks';
 import { NotificationBell } from '@/features/notifications/components/NotificationBell';
 import { CommandPalette } from '@/features/search/CommandPalette';
+import { TimerIndicator } from '@/features/time/components/Timer';
 import { useUi, type Theme } from '@/stores/ui';
 
 function ThemeToggle() {
@@ -125,6 +126,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
       </Button>
       <SearchTrigger />
       <div className="flex-1" />
+      <TimerIndicator />
       <NotificationBell />
       <ThemeToggle />
       <UserMenu />

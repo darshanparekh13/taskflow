@@ -184,6 +184,44 @@ export const api = {
     (await request<T>('PATCH', path, { body })).data,
   delete: async <T>(path: string, query?: object) =>
     (await request<T>('DELETE', path, { query })).data,
+  /**
+   * multipart upload with progress (0–100). Real mode uses XHR (fetch has no upload progress);
+   * mock mode reports simulated progress while the in-browser request runs.
+   */
+  upload: async <T>(
+    path: string,
+    form: FormData,
+    onProgress?: (pct: number) => void,
+  ): Promise<T> => {
+    if (API_MODE === 'mock') {
+      let pct = 0;
+      const tick = setInterval(() => onProgress?.((pct = Math.min(90, pct + 15))), 80);
+      try {
+        return (await request<T>('POST', path, { body: form })).data;
+      } finally {
+        clearInterval(tick);
+        onProgress?.(100);
+      }
+    }
+    // shortcut: no automatic token refresh on upload; a 401 surfaces as an error to retry
+    const token = useSession.getState().tokens?.accessToken;
+    const res = await new Promise<TransportResponse>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${API_BASE_URL}${path}`);
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      xhr.upload.onprogress = (e) =>
+        e.lengthComputable && onProgress?.(Math.round((e.loaded / e.total) * 100));
+      xhr.onload = () =>
+        resolve({
+          status: xhr.status,
+          body: xhr.responseText ? (JSON.parse(xhr.responseText) as unknown) : null,
+        });
+      xhr.onerror = () =>
+        reject(new ApiError('INTERNAL_ERROR', 0, 'Network error – upload failed'));
+      xhr.send(form);
+    });
+    return unwrap<T>(res).data;
+  },
   /** Binary endpoints (file download, report export). */
   blob: async (path: string, query?: object): Promise<Blob> => {
     const res = await sendAuthed('GET', path, { query });

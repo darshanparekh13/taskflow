@@ -3,6 +3,7 @@ import { memo, useState } from 'react';
 import { Markdown } from '@/components/Markdown';
 import { ReactionBar } from '@/components/ReactionBar';
 import { UserAvatar } from '@/components/UserAvatar';
+import { Attachments } from '@/features/files/components/Attachments';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import { formatDate } from '@/lib/formatters';
@@ -96,6 +97,7 @@ export const MessageItem = memo(function MessageItem({
         ) : (
           <Markdown className="[&_p]:leading-snug">{m.body}</Markdown>
         )}
+        {!deleted && !editing && <Attachments files={m.attachments} />}
         {!deleted && m.editedAt && !editing && (
           <span className="text-xs text-muted-foreground">(edited)</span>
         )}

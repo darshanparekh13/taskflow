@@ -16,9 +16,12 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/misc';
 import { TaskActivity } from '@/features/activity/components/TaskActivity';
 import { CommentThread } from '@/features/comments/components/CommentThread';
+import { TaskFiles } from '@/features/files/components/FileManager';
+import { TaskTimePanel } from '@/features/time/components/TaskTimePanel';
 import { useCan } from '@/features/auth/hooks';
 import { useMyProjectRole } from '@/features/members/hooks';
 import { isApiError } from '@/lib/apiClient';
+import { formatMinutes } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
 import { useDeleteTask, useDuplicateTask, useTask, useUpdateTask } from '../hooks';
 import type { Task } from '@/types/api';
@@ -27,7 +30,7 @@ import { DueDate, TypeIcon } from './TaskBits';
 import { TaskDescription } from './TaskDescription';
 import { TaskProperties } from './TaskProperties';
 
-const TABS = ['Comments', 'Subtasks', 'Activity'] as const;
+const TABS = ['Comments', 'Subtasks', 'Time', 'Files', 'Activity'] as const;
 
 function TitleField({ task, editable }: { task: Task; editable: boolean }) {
   const update = useUpdateTask(task);
@@ -97,6 +100,14 @@ export function TaskDetail({ taskId, layout = 'drawer', onDeleted }: Props) {
     );
 
   const editable = can('task.write', { projectRole: role });
+  const tabCount = (t: (typeof TABS)[number]) =>
+    ({
+      Comments: task.commentCount,
+      Subtasks: `${task.completedSubtaskCount}/${task.subtaskCount}`,
+      Time: formatMinutes(task.loggedMinutes),
+      Files: task.attachmentCount,
+      Activity: '',
+    })[t];
   const side = (
     <Section title="Details">
       <TaskProperties task={task} editable={editable} />
@@ -159,7 +170,11 @@ export function TaskDetail({ taskId, layout = 'drawer', onDeleted }: Props) {
             <TaskDescription task={task} editable={editable} />
           </Section>
           <div>
-            <div role="tablist" aria-label="Task sections" className="mb-4 flex gap-1 border-b">
+            <div
+              role="tablist"
+              aria-label="Task sections"
+              className="mb-4 flex gap-1 overflow-x-auto border-b"
+            >
               {TABS.map((t) => (
                 <button
                   key={t}
@@ -176,11 +191,7 @@ export function TaskDetail({ taskId, layout = 'drawer', onDeleted }: Props) {
                 >
                   {t}
                   {t !== 'Activity' && (
-                    <span className="ml-1.5 text-xs text-muted-foreground">
-                      {t === 'Comments'
-                        ? task.commentCount
-                        : `${task.completedSubtaskCount}/${task.subtaskCount}`}
-                    </span>
+                    <span className="ml-1.5 text-xs text-muted-foreground">{tabCount(t)}</span>
                   )}
                 </button>
               ))}
@@ -188,6 +199,8 @@ export function TaskDetail({ taskId, layout = 'drawer', onDeleted }: Props) {
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
               {tab === 'Comments' && <CommentThread task={task} role={role} />}
               {tab === 'Subtasks' && <SubtaskChecklist task={task} editable={editable} />}
+              {tab === 'Time' && <TaskTimePanel task={task} role={role} />}
+              {tab === 'Files' && <TaskFiles task={task} role={role} />}
               {tab === 'Activity' && <TaskActivity taskId={task.id} />}
             </div>
           </div>

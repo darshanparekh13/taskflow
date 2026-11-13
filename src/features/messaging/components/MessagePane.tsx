@@ -100,6 +100,7 @@ export function MessagePane({
         replyTo={replyTo}
         onClearReply={() => setReplyTo(null)}
         canSend={canSend}
+        projectId={channel.projectId}
       />
       <ChannelMembersDialog channel={channel} open={members} onOpenChange={setMembers} />
       <ConfirmDialog
