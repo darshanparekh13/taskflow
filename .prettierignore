@@ -1,0 +1,6 @@
+dist
+coverage
+node_modules
+package-lock.json
+API_SPEC.md
+CLAUDE_CODE_MASTER_PROMPT.md

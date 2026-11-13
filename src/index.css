@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens: HSL triplets consumed via hsl(var(--x) / alpha) in tailwind.config.ts */
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 240 10% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+    --primary: 243 75% 59%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 42%;
+    --accent: 240 4.8% 95.9%;
+    --accent-foreground: 240 5.9% 10%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 243 75% 59%;
+    --sidebar: 240 4.8% 97.5%;
+    --sidebar-foreground: 240 5.3% 26%;
+    --radius: 0.5rem;
+
+    --health-on-track: 142 71% 36%;
+    --health-at-risk: 38 92% 45%;
+    --health-off-track: 0 72% 51%;
+
+    --priority-low: 215 16% 47%;
+    --priority-medium: 217 91% 55%;
+    --priority-high: 25 95% 50%;
+    --priority-urgent: 0 72% 51%;
+  }
+
+  .dark {
+    --background: 240 10% 4.5%;
+    --foreground: 0 0% 96%;
+    --card: 240 8% 7%;
+    --card-foreground: 0 0% 96%;
+    --popover: 240 8% 7%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 243 85% 68%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 4% 14%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 240 4% 14%;
+    --muted-foreground: 240 5% 66%;
+    --accent: 240 4% 16%;
+    --accent-foreground: 0 0% 96%;
+    --destructive: 0 70% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 240 4% 17%;
+    --input: 240 4% 20%;
+    --ring: 243 85% 68%;
+    --sidebar: 240 8% 6%;
+    --sidebar-foreground: 240 5% 80%;
+
+    --health-on-track: 142 60% 45%;
+    --health-at-risk: 38 92% 55%;
+    --health-off-track: 0 75% 60%;
+
+    --priority-low: 215 14% 60%;
+    --priority-medium: 217 91% 65%;
+    --priority-high: 25 95% 58%;
+    --priority-urgent: 0 75% 60%;
+  }
+
+  * {
+    @apply border-border;
+  }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+}
