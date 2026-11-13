@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Board } from '@/types/api';
+import type { ActivityChange, Board } from '@/types/api';
 import { alive, diff, projectAccess } from '../access';
 import { requireUser } from '../auth';
 import { getDb, nowIso, type TaskRecord } from '../db';
@@ -7,7 +7,7 @@ import { created, fail, ok, success } from '../http';
 import { list } from '../paging';
 import type { MockRouter } from '../router';
 import { newId } from '../seed/rng';
-import { toStage, toTask } from '../serialize';
+import { summaryOf, toStage, toTask } from '../serialize';
 import {
   checkRefs,
   datesIssue,
@@ -37,6 +37,36 @@ const TRACKED = [
   'dependsOnTaskIds',
   'labelIds',
 ] as const;
+
+/** Activity diffs store display values (names, keys), not ids, so history stays readable. */
+const names = (ids: string[]) => ids.map((id) => summaryOf(getDb(), id).name);
+function readable(c: ActivityChange): ActivityChange {
+  const db = getDb();
+  const map = (ids: string[], f: (id: string) => string | undefined) =>
+    ids.map((id) => f(id) ?? 'deleted');
+  if (c.field === 'labelIds') {
+    const label = (id: string) => db.labels.find((l) => l.id === id)?.name;
+    return {
+      field: 'labels',
+      from: map(c.from as string[], label),
+      to: map(c.to as string[], label),
+    };
+  }
+  if (c.field === 'dependsOnTaskIds') {
+    const key = (id: string) => db.tasks.find((t) => t.id === id)?.key;
+    return {
+      field: 'dependencies',
+      from: map(c.from as string[], key),
+      to: map(c.to as string[], key),
+    };
+  }
+  if (c.field === 'parentTaskId') {
+    const key = (id: string | null) =>
+      id ? (db.tasks.find((t) => t.id === id)?.key ?? 'deleted') : null;
+    return { field: 'parent', from: key(c.from as string | null), to: key(c.to as string | null) };
+  }
+  return c;
+}
 
 const createSchema = z
   .object(taskFields)
@@ -157,7 +187,7 @@ export function registerTasks(router: MockRouter) {
     }
     const before = { ...task };
     Object.assign(task, input, { updatedAt: nowIso() });
-    const changes = diff(before, task, [...TRACKED]);
+    const changes = diff(before, task, [...TRACKED]).map(readable);
     if (changes.length) logTask(user, task, 'UPDATED', changes);
 
     if (assigneeIds) {
@@ -166,7 +196,7 @@ export function registerTasks(router: MockRouter) {
       task.assigneeIds = next;
       if (added.length || next.length !== before.assigneeIds.length) {
         logTask(user, task, 'ASSIGNED', [
-          { field: 'assignees', from: before.assigneeIds, to: next },
+          { field: 'assignees', from: names(before.assigneeIds), to: names(next) },
         ]);
       }
       notifyAssigned(task, added, user);

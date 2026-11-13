@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -41,19 +40,14 @@ const FIELDS = [
   'memberIds',
 ] as const;
 
-export function ProjectFormDialog({ open, onOpenChange, project }: Props) {
+function ProjectFormBody({ onOpenChange, project }: Omit<Props, 'open'>) {
   const navigate = useNavigate();
   const create = useCreateProject();
   const update = useUpdateProject(project?.id ?? '');
   const form = useForm<ProjectForm>({
     resolver: zodResolver(projectFormSchema),
-    defaultValues: emptyProjectForm,
+    defaultValues: project ? projectToForm(project) : emptyProjectForm,
   });
-
-  const { reset } = form; // stable; `form` is not (see CLAUDE.md)
-  useEffect(() => {
-    if (open) reset(project ? projectToForm(project) : emptyProjectForm);
-  }, [open, project, reset]);
 
   const onError = (e: unknown) => applyServerErrors(e, form.setError, FIELDS);
   const submit = (v: ProjectForm) => {
@@ -71,27 +65,37 @@ export function ProjectFormDialog({ open, onOpenChange, project }: Props) {
   const pending = create.isPending || update.isPending;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <>
+      <DialogHeader>
+        <DialogTitle>{project ? 'Edit project' : 'New project'}</DialogTitle>
+        <DialogDescription>
+          {project
+            ? 'Update details, dates and budget.'
+            : 'Projects start with To Do, In Progress, Review and Done stages.'}
+        </DialogDescription>
+      </DialogHeader>
+      <form id="project-form" onSubmit={form.handleSubmit(submit)} noValidate>
+        <ProjectFormFields form={form} mode={project ? 'edit' : 'create'} />
+      </form>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => onOpenChange(false)}>
+          Cancel
+        </Button>
+        <Button type="submit" form="project-form" disabled={pending}>
+          {pending ? 'Saving…' : project ? 'Save changes' : 'Create project'}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+/** The form lives inside DialogContent, which Radix mounts fresh on every open: defaults are
+ * correct from the first render (no reset-in-effect race that could wipe typed input). */
+export function ProjectFormDialog({ open, ...props }: Props) {
+  return (
+    <Dialog open={open} onOpenChange={props.onOpenChange}>
       <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{project ? 'Edit project' : 'New project'}</DialogTitle>
-          <DialogDescription>
-            {project
-              ? 'Update details, dates and budget.'
-              : 'Projects start with To Do, In Progress, Review and Done stages.'}
-          </DialogDescription>
-        </DialogHeader>
-        <form id="project-form" onSubmit={form.handleSubmit(submit)} noValidate>
-          <ProjectFormFields form={form} mode={project ? 'edit' : 'create'} />
-        </form>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button type="submit" form="project-form" disabled={pending}>
-            {pending ? 'Saving…' : project ? 'Save changes' : 'Create project'}
-          </Button>
-        </DialogFooter>
+        <ProjectFormBody {...props} />
       </DialogContent>
     </Dialog>
   );

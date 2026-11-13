@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { ColorSwatches } from '@/components/ColorSwatches';
@@ -45,25 +44,21 @@ interface Props {
   stage?: Stage | null;
 }
 
-export function StageFormDialog({ projectId, open, onOpenChange, stage }: Props) {
+function StageFormBody({ projectId, onOpenChange, stage }: Omit<Props, 'open'>) {
   const create = useCreateStage(projectId);
   const update = useUpdateStage(projectId);
-  const form = useForm<StageForm>({ resolver: zodResolver(stageSchema), defaultValues: empty });
+  const form = useForm<StageForm>({
+    resolver: zodResolver(stageSchema),
+    defaultValues: stage
+      ? {
+          name: stage.name,
+          color: stage.color,
+          category: stage.category,
+          wipLimit: stage.wipLimit?.toString() ?? '',
+        }
+      : empty,
+  });
   const { errors } = form.formState;
-  const { reset } = form;
-  useEffect(() => {
-    if (open)
-      reset(
-        stage
-          ? {
-              name: stage.name,
-              color: stage.color,
-              category: stage.category,
-              wipLimit: stage.wipLimit?.toString() ?? '',
-            }
-          : empty,
-      );
-  }, [open, stage, reset]);
 
   const submit = (v: StageForm) => {
     const body = { ...v, wipLimit: v.wipLimit ? Number(v.wipLimit) : null };
@@ -76,70 +71,75 @@ export function StageFormDialog({ projectId, open, onOpenChange, stage }: Props)
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{stage ? 'Edit stage' : 'Add stage'}</DialogTitle>
-        </DialogHeader>
-        <form
-          id="stage-form"
-          onSubmit={form.handleSubmit(submit)}
-          className="grid gap-4"
-          noValidate
+    <>
+      <DialogHeader>
+        <DialogTitle>{stage ? 'Edit stage' : 'Add stage'}</DialogTitle>
+      </DialogHeader>
+      <form id="stage-form" onSubmit={form.handleSubmit(submit)} className="grid gap-4" noValidate>
+        <FormField label="Name" error={errors.name}>
+          <Input autoFocus {...form.register('name')} />
+        </FormField>
+        <Controller
+          control={form.control}
+          name="category"
+          render={({ field }) => (
+            <FormField
+              label="Category"
+              error={errors.category}
+              hint="Used for reports; Done sets the completion date"
+            >
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STAGE_CATEGORIES.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {enumLabel(c)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+          )}
+        />
+        <FormField
+          label="WIP limit"
+          error={errors.wipLimit}
+          hint="Advisory: the board warns when exceeded"
         >
-          <FormField label="Name" error={errors.name}>
-            <Input autoFocus {...form.register('name')} />
-          </FormField>
-          <Controller
-            control={form.control}
-            name="category"
-            render={({ field }) => (
-              <FormField
-                label="Category"
-                error={errors.category}
-                hint="Used for reports; Done sets the completion date"
-              >
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STAGE_CATEGORIES.map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {enumLabel(c)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-            )}
-          />
-          <FormField
-            label="WIP limit"
-            error={errors.wipLimit}
-            hint="Advisory: the board warns when exceeded"
-          >
-            <Input inputMode="numeric" placeholder="No limit" {...form.register('wipLimit')} />
-          </FormField>
-          <Controller
-            control={form.control}
-            name="color"
-            render={({ field }) => (
-              <fieldset>
-                <legend className="mb-2 text-sm font-medium">Colour</legend>
-                <ColorSwatches label="Stage colour" value={field.value} onChange={field.onChange} />
-              </fieldset>
-            )}
-          />
-        </form>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button type="submit" form="stage-form" disabled={create.isPending || update.isPending}>
-            {stage ? 'Save stage' : 'Add stage'}
-          </Button>
-        </DialogFooter>
+          <Input inputMode="numeric" placeholder="No limit" {...form.register('wipLimit')} />
+        </FormField>
+        <Controller
+          control={form.control}
+          name="color"
+          render={({ field }) => (
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium">Colour</legend>
+              <ColorSwatches label="Stage colour" value={field.value} onChange={field.onChange} />
+            </fieldset>
+          )}
+        />
+      </form>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => onOpenChange(false)}>
+          Cancel
+        </Button>
+        <Button type="submit" form="stage-form" disabled={create.isPending || update.isPending}>
+          {stage ? 'Save stage' : 'Add stage'}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+/** The form lives inside DialogContent, which Radix mounts fresh on every open: defaults are
+ * correct from the first render (no reset-in-effect race that could wipe typed input). */
+export function StageFormDialog({ open, ...props }: Props) {
+  return (
+    <Dialog open={open} onOpenChange={props.onOpenChange}>
+      <DialogContent>
+        <StageFormBody {...props} />
       </DialogContent>
     </Dialog>
   );

@@ -19,11 +19,13 @@ test('admin creates, edits and deletes a user by typing into the dialog', async 
   await expect(page).toHaveURL(/q=riley/); // search is debounced; let it settle before using the row
   const row = page.getByRole('row', { name: /Riley Quinn/ });
   await expect(row).toBeVisible();
+  await expect(row).toContainText('Support Engineer'); // saved by the server
 
   await row.getByRole('button', { name: 'Actions for Riley Quinn' }).click();
   await page.getByRole('menuitem', { name: 'Edit' }).click();
-  await dialog.getByLabel('Job title').press('End');
-  await dialog.getByLabel('Job title').pressSequentially(' II');
+  await expect(dialog.getByLabel('Job title')).toHaveValue('Support Engineer'); // form prefilled
+  // fill (not caret + type): Radix's open-focus can land late and select text under the caret
+  await dialog.getByLabel('Job title').fill('Support Engineer II');
   await expect(dialog.getByLabel('Job title')).toHaveValue('Support Engineer II');
   await dialog.getByRole('button', { name: 'Save changes' }).click();
   await expect(row.getByText('Support Engineer II')).toBeVisible();

@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/misc';
+import { TaskActivity } from '@/features/activity/components/TaskActivity';
 import { CommentThread } from '@/features/comments/components/CommentThread';
 import { useCan } from '@/features/auth/hooks';
 import { useMyProjectRole } from '@/features/members/hooks';
@@ -26,7 +27,7 @@ import { DueDate, TypeIcon } from './TaskBits';
 import { TaskDescription } from './TaskDescription';
 import { TaskProperties } from './TaskProperties';
 
-const TABS = ['Comments', 'Subtasks'] as const;
+const TABS = ['Comments', 'Subtasks', 'Activity'] as const;
 
 function TitleField({ task, editable }: { task: Task; editable: boolean }) {
   const update = useUpdateTask(task);
@@ -174,20 +175,20 @@ export function TaskDetail({ taskId, layout = 'drawer', onDeleted }: Props) {
                   )}
                 >
                   {t}
-                  <span className="ml-1.5 text-xs text-muted-foreground">
-                    {t === 'Comments'
-                      ? task.commentCount
-                      : `${task.completedSubtaskCount}/${task.subtaskCount}`}
-                  </span>
+                  {t !== 'Activity' && (
+                    <span className="ml-1.5 text-xs text-muted-foreground">
+                      {t === 'Comments'
+                        ? task.commentCount
+                        : `${task.completedSubtaskCount}/${task.subtaskCount}`}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-              {tab === 'Comments' ? (
-                <CommentThread task={task} role={role} />
-              ) : (
-                <SubtaskChecklist task={task} editable={editable} />
-              )}
+              {tab === 'Comments' && <CommentThread task={task} role={role} />}
+              {tab === 'Subtasks' && <SubtaskChecklist task={task} editable={editable} />}
+              {tab === 'Activity' && <TaskActivity taskId={task.id} />}
             </div>
           </div>
         </div>

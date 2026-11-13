@@ -53,11 +53,17 @@ export const router = createBrowserRouter([
                   { path: 'board', lazy: () => import('@/features/board/pages/BoardPage') },
                   { path: 'list', lazy: () => import('@/features/tasks/pages/ProjectListPage') },
                   { path: 'timeline', lazy: () => import('@/features/tasks/pages/TimelinePage') },
-                  comingSoon('updates', 'Status updates', 4),
+                  {
+                    path: 'updates',
+                    lazy: () => import('@/features/status-updates/pages/ProjectUpdatesPage'),
+                  },
                   comingSoon('chat', 'Chat', 5),
                   comingSoon('files', 'Files', 6),
                   comingSoon('time', 'Time', 6),
-                  comingSoon('activity', 'Activity', 4),
+                  {
+                    path: 'activity',
+                    lazy: () => import('@/features/activity/pages/ProjectActivityPage'),
+                  },
                   {
                     path: 'members',
                     lazy: () => import('@/features/members/pages/ProjectMembersPage'),
@@ -69,7 +75,10 @@ export const router = createBrowserRouter([
                 ],
               },
               comingSoon('messages', 'Messages', 5),
-              comingSoon('notifications', 'Notifications', 4),
+              {
+                path: 'notifications',
+                lazy: () => import('@/features/notifications/pages/NotificationsPage'),
+              },
               comingSoon('time', 'Time', 6),
               comingSoon('reports', 'Reports', 7),
               comingSoon('files', 'Files', 6),
@@ -79,12 +88,19 @@ export const router = createBrowserRouter([
                 element: (
                   <SubNavLayout
                     label="Settings"
-                    items={[{ to: 'profile', label: 'Profile & security' }]}
+                    items={[
+                      { to: 'profile', label: 'Profile & security' },
+                      { to: 'notifications', label: 'Notifications' },
+                    ]}
                   />
                 ),
                 children: [
                   { index: true, element: <Navigate to="profile" replace /> },
                   { path: 'profile', lazy: () => import('@/features/settings/pages/ProfilePage') },
+                  {
+                    path: 'notifications',
+                    lazy: () => import('@/features/notifications/pages/NotificationSettingsPage'),
+                  },
                 ],
               },
               {

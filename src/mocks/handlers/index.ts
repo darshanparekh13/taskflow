@@ -1,8 +1,11 @@
 import type { MockRouter } from '../router';
 import { registerAuth } from './auth';
 import { registerMembers } from './members';
+import { registerNotifications } from './notifications';
 import { registerProjects } from './projects';
+import { registerSearch } from './search';
 import { registerStages } from './stages';
+import { registerStatusUpdates } from './status-updates';
 import { registerTaskActions } from './task-actions';
 import { registerTaskChildren } from './task-children';
 import { registerTasks } from './tasks';
@@ -18,4 +21,7 @@ export function registerHandlers(router: MockRouter) {
   registerTasks(router); // 4.7
   registerTaskActions(router); // 4.7 (move, assignees, duplicate, bulk, /me/tasks)
   registerTaskChildren(router); // 4.8 + 4.9
+  registerStatusUpdates(router); // 4.10
+  registerNotifications(router); // 4.12 + 4.13
+  registerSearch(router); // 4.17
 }

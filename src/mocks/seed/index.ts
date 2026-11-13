@@ -2,6 +2,7 @@ import type { Db } from '../db';
 import { seedProjects } from './projects';
 import { createRng } from './rng';
 import { seedTaskDetails } from './task-details';
+import { seedUpdates } from './updates';
 import { seedRoles, seedUsers } from './users';
 
 export const SEED = 20261113;
@@ -15,12 +16,21 @@ export function createSeed(now: Date): Omit<Db, 'version'> {
     projects.members
       .filter((m) => m.projectId === projectId && m.role !== 'VIEWER')
       .map((m) => m.userId);
+  const details = seedTaskDetails(rng, now, projects.tasks, users, membersOf);
+  const updates = seedUpdates(rng, now, { ...projects, ...details, users });
   return {
     users,
     roles: seedRoles(rng),
     sessions: [],
     resetTokens: [],
     ...projects,
-    ...seedTaskDetails(rng, now, projects.tasks, users, membersOf),
+    ...details,
+    statusUpdates: updates.statusUpdates,
+    statusUpdateComments: updates.statusUpdateComments,
+    notifications: [...details.notifications, ...updates.notifications],
+    activity: [...projects.activity, ...updates.activity].sort((a, b) =>
+      a.createdAt.localeCompare(b.createdAt),
+    ),
+    notificationPrefs: {},
   };
 }

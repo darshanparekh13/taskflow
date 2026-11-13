@@ -1,21 +1,29 @@
 import type {
+  ActivityLog,
   Comment,
+  Notification,
   Label,
   Project,
   ProjectMember,
   Stage,
+  StatusUpdate,
+  StatusUpdateComment,
   Subtask,
   Task,
   User,
   UserSummary,
 } from '@/types/api';
 import type {
+  ActivityRecord,
   CommentRecord,
   Db,
   LabelRecord,
   MemberRecord,
+  NotificationRecord,
   ProjectRecord,
   StageRecord,
+  StatusUpdateCommentRecord,
+  StatusUpdateRecord,
   SubtaskRecord,
   TaskRecord,
   UserRecord,
@@ -90,4 +98,35 @@ export const toSubtask = (db: Db, { assigneeId, deletedAt: _d, ...s }: SubtaskRe
 export const toComment = (db: Db, { authorId, deletedAt: _d, ...c }: CommentRecord): Comment => ({
   ...c,
   author: summaryOf(db, authorId),
+});
+
+export const toStatusUpdate = (
+  db: Db,
+  { authorId, deletedAt: _d, ...u }: StatusUpdateRecord,
+): StatusUpdate => ({
+  ...u,
+  author: summaryOf(db, authorId),
+  commentCount: db.statusUpdateComments.filter((c) => c.statusUpdateId === u.id && !c.deletedAt)
+    .length,
+});
+
+export const toStatusUpdateComment = (
+  db: Db,
+  { authorId, deletedAt: _d, ...c }: StatusUpdateCommentRecord,
+): StatusUpdateComment => ({
+  ...c,
+  author: summaryOf(db, authorId),
+});
+
+export const toNotification = (
+  db: Db,
+  { userId: _u, actorId, deletedAt: _d, ...n }: NotificationRecord,
+): Notification => ({
+  ...n,
+  actor: actorId ? summaryOf(db, actorId) : null,
+});
+
+export const toActivity = (db: Db, { actorId, ...a }: ActivityRecord): ActivityLog => ({
+  ...a,
+  actor: summaryOf(db, actorId),
 });

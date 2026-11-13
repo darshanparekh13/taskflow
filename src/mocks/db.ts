@@ -3,7 +3,10 @@ import type {
   ActivityChange,
   ChannelType,
   EntityType,
+  HealthStatus,
+  NotificationPreferences,
   NotificationType,
+  Reaction,
   Label,
   Project,
   ProjectRole,
@@ -98,6 +101,30 @@ export interface NotificationRecord extends Soft {
   createdAt: string;
 }
 
+export interface StatusUpdateRecord extends Soft {
+  id: string;
+  projectId: string;
+  authorId: string;
+  health: HealthStatus;
+  title: string;
+  summary: string;
+  accomplishments: string[];
+  blockers: string[];
+  nextSteps: string[];
+  progress: number;
+  reactions: Reaction[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StatusUpdateCommentRecord extends Soft {
+  id: string;
+  statusUpdateId: string;
+  authorId: string;
+  body: string;
+  createdAt: string;
+}
+
 export interface ActivityRecord {
   id: string;
   projectId: string | null;
@@ -145,10 +172,14 @@ export interface Db {
   subtasks: SubtaskRecord[];
   comments: CommentRecord[];
   notifications: NotificationRecord[];
+  statusUpdates: StatusUpdateRecord[];
+  statusUpdateComments: StatusUpdateCommentRecord[];
+  /** Only users who changed their preferences have an entry; defaults otherwise. */
+  notificationPrefs: Record<string, NotificationPreferences>;
 }
 
 /** Bump when the Db shape changes: stored data with another version is re-seeded. */
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 const KEY = 'taskflow.mock.db';
 
 let db: Db | null = null;

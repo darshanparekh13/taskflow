@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { FormField } from '@/components/FormField';
@@ -28,18 +27,12 @@ interface RoleFormDialogProps {
   onCreated: (role: Role) => void;
 }
 
-export function RoleFormDialog({ open, onOpenChange, onCreated }: RoleFormDialogProps) {
+function RoleFormBody({ onOpenChange, onCreated }: Omit<RoleFormDialogProps, 'open'>) {
   const create = useCreateRole();
   const form = useForm<RoleForm>({
     resolver: zodResolver(schema),
     defaultValues: { name: '', description: '' },
   });
-
-  // `reset` is stable; `form` is not (new object on every formState change).
-  const { reset } = form;
-  useEffect(() => {
-    if (open) reset();
-  }, [open, reset]);
 
   const submit = (v: RoleForm) =>
     create.mutate(
@@ -54,27 +47,37 @@ export function RoleFormDialog({ open, onOpenChange, onCreated }: RoleFormDialog
     );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <>
+      <DialogHeader>
+        <DialogTitle>New role</DialogTitle>
+      </DialogHeader>
+      <form id="role-form" onSubmit={form.handleSubmit(submit)} className="grid gap-4" noValidate>
+        <FormField label="Name" error={form.formState.errors.name}>
+          <Input autoFocus {...form.register('name')} />
+        </FormField>
+        <FormField label="Description" error={form.formState.errors.description}>
+          <Input {...form.register('description')} />
+        </FormField>
+      </form>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => onOpenChange(false)}>
+          Cancel
+        </Button>
+        <Button type="submit" form="role-form" disabled={create.isPending}>
+          Create role
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+/** The form lives inside DialogContent, which Radix mounts fresh on every open: defaults are
+ * correct from the first render (no reset-in-effect race that could wipe typed input). */
+export function RoleFormDialog({ open, ...props }: RoleFormDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={props.onOpenChange}>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>New role</DialogTitle>
-        </DialogHeader>
-        <form id="role-form" onSubmit={form.handleSubmit(submit)} className="grid gap-4" noValidate>
-          <FormField label="Name" error={form.formState.errors.name}>
-            <Input autoFocus {...form.register('name')} />
-          </FormField>
-          <FormField label="Description" error={form.formState.errors.description}>
-            <Input {...form.register('description')} />
-          </FormField>
-        </form>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button type="submit" form="role-form" disabled={create.isPending}>
-            Create role
-          </Button>
-        </DialogFooter>
+        <RoleFormBody {...props} />
       </DialogContent>
     </Dialog>
   );

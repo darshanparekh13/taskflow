@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { FormField } from '@/components/FormField';
 import { Button } from '@/components/ui/button';
@@ -34,23 +33,16 @@ interface UserFormDialogProps {
 
 const empty: UserForm = { name: '', email: '', role: 'MEMBER', jobTitle: '' };
 
-export function UserFormDialog({ open, onOpenChange, user }: UserFormDialogProps) {
+function UserFormBody({ onOpenChange, user }: Omit<UserFormDialogProps, 'open'>) {
   const create = useCreateUser();
   const update = useUpdateUser();
-  const form = useForm<UserForm>({ resolver: zodResolver(userFormSchema), defaultValues: empty });
+  const form = useForm<UserForm>({
+    resolver: zodResolver(userFormSchema),
+    defaultValues: user
+      ? { name: user.name, email: user.email, role: user.role, jobTitle: user.jobTitle ?? '' }
+      : empty,
+  });
   const { errors } = form.formState;
-
-  // Depend on `reset` (stable), not `form`: RHF returns a new `form` object whenever formState
-  // changes, which re-ran this effect on the first keystroke and wiped the input.
-  const { reset } = form;
-  useEffect(() => {
-    if (open)
-      reset(
-        user
-          ? { name: user.name, email: user.email, role: user.role, jobTitle: user.jobTitle ?? '' }
-          : empty,
-      );
-  }, [open, user, reset]);
 
   const onError = (e: unknown) =>
     applyServerErrors(e, form.setError, ['name', 'email', 'role', 'jobTitle']);
@@ -63,59 +55,69 @@ export function UserFormDialog({ open, onOpenChange, user }: UserFormDialogProps
   const pending = create.isPending || update.isPending;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <>
+      <DialogHeader>
+        <DialogTitle>{user ? 'Edit user' : 'Add user'}</DialogTitle>
+        <DialogDescription>
+          {user
+            ? 'Change name, title or system role.'
+            : 'New users can sign in with the demo password.'}
+        </DialogDescription>
+      </DialogHeader>
+      <form id="user-form" onSubmit={form.handleSubmit(submit)} className="grid gap-4" noValidate>
+        <FormField label="Name" error={errors.name}>
+          <Input autoFocus {...form.register('name')} />
+        </FormField>
+        <FormField
+          label="Email"
+          error={errors.email}
+          hint={user ? 'Email cannot be changed' : undefined}
+        >
+          <Input type="email" disabled={!!user} {...form.register('email')} />
+        </FormField>
+        <FormField label="Job title" error={errors.jobTitle}>
+          <Input {...form.register('jobTitle')} />
+        </FormField>
+        <Controller
+          control={form.control}
+          name="role"
+          render={({ field }) => (
+            <FormField label="System role" error={errors.role}>
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SYSTEM_ROLES.map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {enumLabel(r)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+          )}
+        />
+      </form>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => onOpenChange(false)}>
+          Cancel
+        </Button>
+        <Button type="submit" form="user-form" disabled={pending}>
+          {pending ? 'Saving…' : user ? 'Save changes' : 'Add user'}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+/** The form lives inside DialogContent, which Radix mounts fresh on every open: defaults are
+ * correct from the first render (no reset-in-effect race that could wipe typed input). */
+export function UserFormDialog({ open, ...props }: UserFormDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={props.onOpenChange}>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{user ? 'Edit user' : 'Add user'}</DialogTitle>
-          <DialogDescription>
-            {user
-              ? 'Change name, title or system role.'
-              : 'New users can sign in with the demo password.'}
-          </DialogDescription>
-        </DialogHeader>
-        <form id="user-form" onSubmit={form.handleSubmit(submit)} className="grid gap-4" noValidate>
-          <FormField label="Name" error={errors.name}>
-            <Input autoFocus {...form.register('name')} />
-          </FormField>
-          <FormField
-            label="Email"
-            error={errors.email}
-            hint={user ? 'Email cannot be changed' : undefined}
-          >
-            <Input type="email" disabled={!!user} {...form.register('email')} />
-          </FormField>
-          <FormField label="Job title" error={errors.jobTitle}>
-            <Input {...form.register('jobTitle')} />
-          </FormField>
-          <Controller
-            control={form.control}
-            name="role"
-            render={({ field }) => (
-              <FormField label="System role" error={errors.role}>
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SYSTEM_ROLES.map((r) => (
-                      <SelectItem key={r} value={r}>
-                        {enumLabel(r)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-            )}
-          />
-        </form>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button type="submit" form="user-form" disabled={pending}>
-            {pending ? 'Saving…' : user ? 'Save changes' : 'Add user'}
-          </Button>
-        </DialogFooter>
+        <UserFormBody {...props} />
       </DialogContent>
     </Dialog>
   );

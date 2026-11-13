@@ -8,6 +8,7 @@ summarise after each phase, commit per phase on branch `claude-code`).
 
 `npm run dev` · `build` · `preview` · `lint` · `typecheck` · `test` · `test:e2e` · `format`
 Node 18.18 is installed → Vite 5 / Vitest 2 are pinned on purpose; do not bump to Vite 6+.
+`test:e2e` builds and serves the production bundle on :4173 (deterministic; dev server stays on :5173).
 
 ## Architecture
 
@@ -31,6 +32,8 @@ Node 18.18 is installed → Vite 5 / Vitest 2 are pinned on purpose; do not bump
 - UI permission checks go through `can()` in `lib/permissions.ts`; the mock enforces the same rules.
 - Accessible (labels, focus rings, keyboard), responsive, light + dark via CSS tokens in `src/index.css`.
 - Seed data must stay deterministic (seeded RNG).
-- React Hook Form: never put `form` in effect deps (it is a new object on every formState change);
+- Dialog forms: put `useForm` in a child rendered inside `DialogContent` (mounted fresh per open)
+  with computed `defaultValues`; never `reset()` in an effect (races with typing). Also never put
+  `form` in effect deps (it is a new object on every formState change);
   destructure `const { reset } = form` and depend on `reset`.
 - Admin UI (`/admin`) is gated on `user.update` / `role.manage`; MANAGER keeps API-level `role.read` only.
