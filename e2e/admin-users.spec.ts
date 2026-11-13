@@ -16,6 +16,7 @@ test('admin creates, edits and deletes a user by typing into the dialog', async 
 
   await expect(page.getByText('User created')).toBeVisible();
   await page.getByLabel('Search people').fill('riley');
+  await expect(page).toHaveURL(/q=riley/); // search is debounced; let it settle before using the row
   const row = page.getByRole('row', { name: /Riley Quinn/ });
   await expect(row).toBeVisible();
 
