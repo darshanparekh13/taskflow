@@ -36,6 +36,18 @@ test('create a project, then manage its stages', async ({ page }) => {
     await page.waitForTimeout(150);
   }
   await expect(stages.getByRole('listitem').nth(3)).toContainText('Blocked');
+  // The UI updates optimistically; the in-page mock saves after its simulated latency, and a
+  // reload would abort that request – wait until the new order is persisted first.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const db = JSON.parse(localStorage.getItem('taskflow.mock.db') ?? '{}') as {
+          stages?: { name: string; order: number; deletedAt: string | null }[];
+        };
+        return db.stages?.find((s) => s.name === 'Blocked' && !s.deletedAt)?.order;
+      }),
+    )
+    .toBe(3);
   await page.reload();
   await expect(stages.getByRole('listitem').nth(3)).toContainText('Blocked');
 });
