@@ -4,3 +4,5 @@ node_modules
 package-lock.json
 API_SPEC.md
 CLAUDE_CODE_MASTER_PROMPT.md
+test-results
+playwright-report

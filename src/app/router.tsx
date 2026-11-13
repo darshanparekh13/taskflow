@@ -1,12 +1,109 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
+import { AdminIndex, RequireAuth, RequireGuest, RequirePermission } from './guards';
+import { AppLayout } from './layouts/AppLayout';
+import { SubNavLayout } from './layouts/SubNavLayout';
 import { RouteError } from './RouteError';
+
+const comingSoon = (path: string, title: string, phase: number): RouteObject => ({
+  path,
+  handle: { title, phase },
+  lazy: () => import('./pages/ComingSoonPage'),
+});
 
 export const router = createBrowserRouter([
   {
-    path: '/',
     errorElement: <RouteError />,
     children: [
-      { index: true, lazy: () => import('./pages/ScaffoldPage') },
+      {
+        element: <RequireGuest />,
+        children: [
+          { path: 'login', lazy: () => import('@/features/auth/pages/LoginPage') },
+          { path: 'register', lazy: () => import('@/features/auth/pages/RegisterPage') },
+          {
+            path: 'forgot-password',
+            lazy: () => import('@/features/auth/pages/ForgotPasswordPage'),
+          },
+          { path: 'reset-password', lazy: () => import('@/features/auth/pages/ResetPasswordPage') },
+        ],
+      },
+      {
+        element: <RequireAuth />,
+        children: [
+          {
+            path: '/',
+            element: <AppLayout />,
+            errorElement: <RouteError />,
+            children: [
+              {
+                index: true,
+                handle: { title: 'Dashboard', phase: 7 },
+                lazy: () => import('./pages/ComingSoonPage'),
+              },
+              comingSoon('my-tasks', 'My Tasks', 3),
+              comingSoon('projects', 'Projects', 2),
+              comingSoon('messages', 'Messages', 5),
+              comingSoon('notifications', 'Notifications', 4),
+              comingSoon('time', 'Time', 6),
+              comingSoon('reports', 'Reports', 7),
+              comingSoon('files', 'Files', 6),
+              { path: 'team', lazy: () => import('@/features/users/pages/TeamPage') },
+              {
+                path: 'settings',
+                element: (
+                  <SubNavLayout
+                    label="Settings"
+                    items={[{ to: 'profile', label: 'Profile & security' }]}
+                  />
+                ),
+                children: [
+                  { index: true, element: <Navigate to="profile" replace /> },
+                  { path: 'profile', lazy: () => import('@/features/settings/pages/ProfilePage') },
+                ],
+              },
+              {
+                path: 'admin',
+                element: <RequirePermission any={['user.update', 'role.read']} />,
+                children: [
+                  {
+                    element: (
+                      <SubNavLayout
+                        label="Admin"
+                        items={[
+                          { to: 'users', label: 'Users' },
+                          { to: 'roles', label: 'Roles & permissions' },
+                        ]}
+                      />
+                    ),
+                    children: [
+                      { index: true, element: <AdminIndex /> },
+                      {
+                        path: 'users',
+                        element: <RequirePermission any={['user.update']} />,
+                        children: [
+                          {
+                            index: true,
+                            lazy: () => import('@/features/users/pages/AdminUsersPage'),
+                          },
+                        ],
+                      },
+                      {
+                        path: 'roles',
+                        element: <RequirePermission any={['role.read']} />,
+                        children: [
+                          {
+                            index: true,
+                            lazy: () => import('@/features/roles/pages/AdminRolesPage'),
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
       { path: '*', lazy: () => import('./pages/NotFoundPage') },
     ],
   },

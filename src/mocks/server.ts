@@ -1,5 +1,6 @@
 import type { TransportRequest, TransportResponse } from '@/lib/transport';
 import { getMockConfig } from './config';
+import { saveDb } from './db';
 import { errorResponse, MockHttpError } from './http';
 import { registerHandlers } from './handlers';
 import { createRouter } from './router';
@@ -34,6 +35,7 @@ export async function handle(req: TransportRequest): Promise<TransportResponse> 
       query: req.query,
       body: wire(req.body),
     });
+    if (req.method !== 'GET') saveDb();
     return res.blob ? res : { ...res, body: wire(res.body) };
   } catch (e) {
     if (e instanceof MockHttpError) return errorResponse(e.code, e.message, e.details);
