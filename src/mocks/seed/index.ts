@@ -1,6 +1,7 @@
 import type { Db } from '../db';
 import { seedProjects } from './projects';
 import { createRng } from './rng';
+import { seedTaskDetails } from './task-details';
 import { seedRoles, seedUsers } from './users';
 
 export const SEED = 20261113;
@@ -9,11 +10,17 @@ export const SEED = 20261113;
 export function createSeed(now: Date): Omit<Db, 'version'> {
   const rng = createRng(SEED);
   const users = seedUsers(rng, now);
+  const projects = seedProjects(rng, now, users);
+  const membersOf = (projectId: string) =>
+    projects.members
+      .filter((m) => m.projectId === projectId && m.role !== 'VIEWER')
+      .map((m) => m.userId);
   return {
     users,
     roles: seedRoles(rng),
     sessions: [],
     resetTokens: [],
-    ...seedProjects(rng, now, users),
+    ...projects,
+    ...seedTaskDetails(rng, now, projects.tasks, users, membersOf),
   };
 }

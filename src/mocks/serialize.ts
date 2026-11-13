@@ -1,5 +1,25 @@
-import type { Label, Project, ProjectMember, Stage, User, UserSummary } from '@/types/api';
-import type { Db, LabelRecord, MemberRecord, ProjectRecord, StageRecord, UserRecord } from './db';
+import type {
+  Comment,
+  Label,
+  Project,
+  ProjectMember,
+  Stage,
+  Subtask,
+  Task,
+  User,
+  UserSummary,
+} from '@/types/api';
+import type {
+  CommentRecord,
+  Db,
+  LabelRecord,
+  MemberRecord,
+  ProjectRecord,
+  StageRecord,
+  SubtaskRecord,
+  TaskRecord,
+  UserRecord,
+} from './db';
 
 export const toUser = ({ password: _p, deletedAt: _d, ...user }: UserRecord): User => user;
 
@@ -44,3 +64,30 @@ export function toStage(db: Db, { deletedAt: _d, ...s }: StageRecord): Stage {
 }
 
 export const toLabel = ({ deletedAt: _d, ...l }: LabelRecord): Label => l;
+
+export function toTask(db: Db, t: TaskRecord): Task {
+  const { assigneeIds, reporterId, labelIds, deletedAt: _d, ...rest } = t;
+  const subtasks = db.subtasks.filter((s) => s.taskId === t.id && !s.deletedAt);
+  return {
+    ...rest,
+    assignees: assigneeIds.map((id) => summaryOf(db, id)),
+    reporter: summaryOf(db, reporterId),
+    labels: db.labels.filter((l) => labelIds.includes(l.id) && !l.deletedAt).map(toLabel),
+    // shortcut: time entries and files arrive in Phase 6; until then these are 0
+    loggedMinutes: 0,
+    subtaskCount: subtasks.length,
+    completedSubtaskCount: subtasks.filter((s) => s.isDone).length,
+    commentCount: db.comments.filter((c) => c.taskId === t.id && !c.deletedAt).length,
+    attachmentCount: 0,
+  };
+}
+
+export const toSubtask = (db: Db, { assigneeId, deletedAt: _d, ...s }: SubtaskRecord): Subtask => ({
+  ...s,
+  assignee: assigneeId ? summaryOf(db, assigneeId) : null,
+});
+
+export const toComment = (db: Db, { authorId, deletedAt: _d, ...c }: CommentRecord): Comment => ({
+  ...c,
+  author: summaryOf(db, authorId),
+});

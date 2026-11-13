@@ -3,6 +3,7 @@ import type {
   ActivityChange,
   ChannelType,
   EntityType,
+  NotificationType,
   Label,
   Project,
   ProjectRole,
@@ -62,6 +63,41 @@ export interface ChannelRecord {
   createdAt: string;
 }
 
+export interface SubtaskRecord extends Soft {
+  id: string;
+  taskId: string;
+  title: string;
+  isDone: boolean;
+  assigneeId: string | null;
+  order: number;
+}
+
+export interface CommentRecord extends Soft {
+  id: string;
+  taskId: string;
+  authorId: string;
+  body: string;
+  mentions: string[];
+  parentCommentId: string | null;
+  editedAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationRecord extends Soft {
+  id: string;
+  /** Recipient. */
+  userId: string;
+  type: NotificationType;
+  title: string;
+  body: string;
+  entityType: EntityType;
+  entityId: string;
+  projectId: string | null;
+  actorId: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
 export interface ActivityRecord {
   id: string;
   projectId: string | null;
@@ -106,10 +142,13 @@ export interface Db {
   tasks: TaskRecord[];
   channels: ChannelRecord[];
   activity: ActivityRecord[];
+  subtasks: SubtaskRecord[];
+  comments: CommentRecord[];
+  notifications: NotificationRecord[];
 }
 
 /** Bump when the Db shape changes: stored data with another version is re-seeded. */
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 const KEY = 'taskflow.mock.db';
 
 let db: Db | null = null;

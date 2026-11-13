@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/misc';
 import { Forbidden } from '@/app/guards';
+import { TaskDrawer } from '@/features/tasks/components/TaskDrawer';
 import { useMyProjectRole } from '@/features/members/hooks';
 import { isApiError } from '@/lib/apiClient';
 import { cn } from '@/lib/utils';
@@ -108,6 +109,7 @@ export function Component() {
         ))}
       </nav>
       <Outlet context={context} />
+      <TaskDrawer />
     </>
   );
 }

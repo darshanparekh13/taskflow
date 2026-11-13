@@ -1,6 +1,7 @@
 import { LayoutGrid, List, Star } from 'lucide-react';
 import { SearchInput } from '@/components/SearchInput';
 import { Button } from '@/components/ui/button';
+import { FilterSelect } from '@/components/FilterSelect';
 import {
   Select,
   SelectContent,
@@ -12,8 +13,6 @@ import { useAllUsers } from '@/features/users/hooks';
 import { enumLabel } from '@/lib/formatters';
 import { HEALTH_STATUSES, PROJECT_STATUSES } from '@/types/api';
 import { PROJECT_SORTS } from '../schemas';
-
-const ALL = 'all';
 
 export interface ProjectFilterValues {
   q?: string;
@@ -28,34 +27,6 @@ export interface ProjectFilterValues {
 interface Props {
   values: ProjectFilterValues;
   onChange: (patch: Partial<Record<keyof ProjectFilterValues, string | undefined>>) => void;
-}
-
-function FilterSelect({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value?: string;
-  options: [string, string][];
-  onChange: (v?: string) => void;
-}) {
-  return (
-    <Select value={value ?? ALL} onValueChange={(v) => onChange(v === ALL ? undefined : v)}>
-      <SelectTrigger className="w-full sm:w-36" aria-label={label}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={ALL}>{`All ${label.toLowerCase()}`}</SelectItem>
-        {options.map(([v, l]) => (
-          <SelectItem key={v} value={v}>
-            {l}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
 }
 
 export function ProjectFilters({ values, onChange }: Props) {
