@@ -1,8 +1,10 @@
 import { CheckSquare, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Fragment } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useCan } from '@/features/auth/hooks';
+import { useFavoriteProjects } from '@/features/projects/hooks';
 import { cn } from '@/lib/utils';
 import { NAV_FOOTER, NAV_MAIN, type NavItem } from '../nav';
 
@@ -47,6 +49,36 @@ function NavEntry({
   );
 }
 
+function FavoriteProjects({ onNavigate }: { onNavigate?: () => void }) {
+  const { data } = useFavoriteProjects();
+  if (!data?.length) return null;
+  return (
+    <ul aria-label="Favorite projects" className="mb-1 ml-4 border-l pl-2">
+      {data.map((p) => (
+        <li key={p.id}>
+          <NavLink
+            to={`/projects/${p.id}`}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              cn(
+                'flex h-8 items-center gap-2 rounded-md px-2 text-sm text-sidebar-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                isActive && 'bg-accent text-foreground',
+              )
+            }
+          >
+            <span
+              className="size-2 shrink-0 rounded-full"
+              style={{ backgroundColor: p.color }}
+              aria-hidden
+            />
+            <span className="truncate">{p.name}</span>
+          </NavLink>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
   const can = useCan();
   const visible = (items: NavItem[]) => items.filter((i) => !i.visible || i.visible(can));
@@ -61,7 +93,10 @@ export function Sidebar({ collapsed, onToggle, onNavigate }: SidebarProps) {
       </div>
       <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">
         {visible(NAV_MAIN).map((item) => (
-          <NavEntry key={item.to} item={item} collapsed={collapsed} onNavigate={onNavigate} />
+          <Fragment key={item.to}>
+            <NavEntry item={item} collapsed={collapsed} onNavigate={onNavigate} />
+            {item.to === '/projects' && !collapsed && <FavoriteProjects onNavigate={onNavigate} />}
+          </Fragment>
         ))}
       </nav>
       <nav aria-label="Account" className="flex flex-col gap-0.5 border-t px-2 py-2">

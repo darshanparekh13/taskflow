@@ -25,7 +25,7 @@ export interface Column<T> {
 
 interface DataTableProps<T> {
   columns: Column<T>[];
-  rows: T[] | undefined;
+  rows?: T[];
   rowKey: (row: T) => string;
   isLoading: boolean;
   error?: unknown;

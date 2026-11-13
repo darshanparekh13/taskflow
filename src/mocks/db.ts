@@ -1,5 +1,78 @@
-import type { Role, User } from '@/types/api';
+import type {
+  ActivityAction,
+  ActivityChange,
+  ChannelType,
+  EntityType,
+  Label,
+  Project,
+  ProjectRole,
+  Role,
+  Stage,
+  Task,
+  User,
+} from '@/types/api';
 import { createSeed } from './seed';
+
+/**
+ * Records are normalized (ids instead of nested objects) and carry `deletedAt` for soft delete;
+ * serializers in serialize.ts turn them into API shapes with computed fields.
+ */
+type Soft = { deletedAt: string | null };
+
+export type ProjectRecord = Omit<
+  Project,
+  'owner' | 'memberCount' | 'taskCount' | 'completedTaskCount' | 'progress' | 'isFavorite'
+> &
+  Soft & {
+    ownerId: string;
+    /** Last issued task number; keys are never reused (rule 2). */
+    taskSeq: number;
+  };
+
+export interface MemberRecord extends Soft {
+  id: string;
+  projectId: string;
+  userId: string;
+  role: ProjectRole;
+  joinedAt: string;
+}
+
+export type StageRecord = Omit<Stage, 'taskCount'> & Soft;
+export type LabelRecord = Label & Soft;
+
+export type TaskRecord = Omit<
+  Task,
+  | 'assignees'
+  | 'reporter'
+  | 'labels'
+  | 'loggedMinutes'
+  | 'subtaskCount'
+  | 'completedSubtaskCount'
+  | 'commentCount'
+  | 'attachmentCount'
+> &
+  Soft & { assigneeIds: string[]; reporterId: string; labelIds: string[] };
+
+export interface ChannelRecord {
+  id: string;
+  type: ChannelType;
+  name: string | null;
+  projectId: string | null;
+  memberIds: string[];
+  createdAt: string;
+}
+
+export interface ActivityRecord {
+  id: string;
+  projectId: string | null;
+  actorId: string;
+  action: ActivityAction;
+  entityType: EntityType;
+  entityId: string;
+  entityName: string;
+  changes: ActivityChange[] | null;
+  createdAt: string;
+}
 
 export interface UserRecord extends User {
   password: string;
@@ -25,10 +98,18 @@ export interface Db {
   roles: RoleRecord[];
   sessions: SessionRecord[];
   resetTokens: ResetTokenRecord[];
+  projects: ProjectRecord[];
+  members: MemberRecord[];
+  favorites: { userId: string; projectId: string }[];
+  stages: StageRecord[];
+  labels: LabelRecord[];
+  tasks: TaskRecord[];
+  channels: ChannelRecord[];
+  activity: ActivityRecord[];
 }
 
 /** Bump when the Db shape changes: stored data with another version is re-seeded. */
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 const KEY = 'taskflow.mock.db';
 
 let db: Db | null = null;
