@@ -160,10 +160,7 @@ export function registerMessaging(router: MockRouter) {
     const input = parseBody(
       z.object({
         body,
-        attachmentIds: z
-          .array(z.string())
-          .max(0, 'Attachments arrive with files (Phase 6)')
-          .optional(),
+        attachmentIds: z.array(z.string()).max(10, 'At most 10 attachments').optional(),
         replyToMessageId: z.string().nullable().optional(),
         mentions: z.array(z.string()).optional(),
       }),

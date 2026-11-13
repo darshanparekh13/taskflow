@@ -15,6 +15,7 @@ import type {
   Task,
   User,
 } from '@/types/api';
+import { clearBlobs } from './blobs';
 import { createSeed } from './seed';
 
 /**
@@ -148,6 +149,41 @@ export interface ChannelStateRecord {
   isMuted: boolean;
 }
 
+export interface TimeEntryRecord extends Soft {
+  id: string;
+  taskId: string;
+  projectId: string;
+  userId: string;
+  startedAt: string;
+  /** null while the timer runs. */
+  endedAt: string | null;
+  durationMinutes: number;
+  description: string | null;
+  isBillable: boolean;
+  createdAt: string;
+}
+
+export interface FileVersion {
+  version: number;
+  /** Key in the blob store (IndexedDB); `seed:` keys are generated on demand. */
+  blobKey: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedById: string;
+  createdAt: string;
+}
+
+export interface FileRecord extends Soft {
+  id: string;
+  projectId: string | null;
+  taskId: string | null;
+  messageId: string | null;
+  name: string;
+  /** Oldest → newest; the last one is current. */
+  versions: FileVersion[];
+  createdAt: string;
+}
+
 export interface ActivityRecord {
   id: string;
   projectId: string | null;
@@ -201,10 +237,12 @@ export interface Db {
   notificationPrefs: Record<string, NotificationPreferences>;
   messages: MessageRecord[];
   channelStates: ChannelStateRecord[];
+  timeEntries: TimeEntryRecord[];
+  files: FileRecord[];
 }
 
 /** Bump when the Db shape changes: stored data with another version is re-seeded. */
-export const DB_VERSION = 5;
+export const DB_VERSION = 6;
 const KEY = 'taskflow.mock.db';
 
 let db: Db | null = null;
@@ -238,6 +276,7 @@ export function saveDb() {
 
 /** "Reset demo data": fresh deterministic seed. */
 export function resetDb(now = new Date()) {
+  void clearBlobs();
   db = fresh(now);
   saveDb();
   return db;

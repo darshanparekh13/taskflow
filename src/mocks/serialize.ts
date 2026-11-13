@@ -2,6 +2,7 @@ import type {
   ActivityLog,
   Channel,
   Comment,
+  FileItem,
   Label,
   Message,
   Notification,
@@ -12,6 +13,7 @@ import type {
   StatusUpdateComment,
   Subtask,
   Task,
+  TimeEntry,
   User,
   UserSummary,
 } from '@/types/api';
@@ -20,6 +22,7 @@ import type {
   ChannelRecord,
   CommentRecord,
   Db,
+  FileRecord,
   LabelRecord,
   MemberRecord,
   MessageRecord,
@@ -30,6 +33,7 @@ import type {
   StatusUpdateRecord,
   SubtaskRecord,
   TaskRecord,
+  TimeEntryRecord,
   UserRecord,
 } from './db';
 
@@ -85,12 +89,14 @@ export function toTask(db: Db, t: TaskRecord): Task {
     assignees: assigneeIds.map((id) => summaryOf(db, id)),
     reporter: summaryOf(db, reporterId),
     labels: db.labels.filter((l) => labelIds.includes(l.id) && !l.deletedAt).map(toLabel),
-    // shortcut: time entries and files arrive in Phase 6; until then these are 0
-    loggedMinutes: 0,
+    // rule 6
+    loggedMinutes: db.timeEntries
+      .filter((e) => e.taskId === t.id && !e.deletedAt)
+      .reduce((n, e) => n + e.durationMinutes, 0),
     subtaskCount: subtasks.length,
     completedSubtaskCount: subtasks.filter((s) => s.isDone).length,
     commentCount: db.comments.filter((c) => c.taskId === t.id && !c.deletedAt).length,
-    attachmentCount: 0,
+    attachmentCount: db.files.filter((f) => f.taskId === t.id && !f.deletedAt).length,
   };
 }
 
@@ -135,10 +141,40 @@ export const toActivity = (db: Db, { actorId, ...a }: ActivityRecord): ActivityL
   actor: summaryOf(db, actorId),
 });
 
-export function toMessage(db: Db, { senderId, attachmentIds: _a, ...m }: MessageRecord): Message {
-  // shortcut: attachments resolve to FileItems once files exist (Phase 6)
-  return { ...m, sender: summaryOf(db, senderId), attachments: [] };
+export function toMessage(db: Db, { senderId, attachmentIds, ...m }: MessageRecord): Message {
+  const attachments = attachmentIds
+    .map((id) => db.files.find((f) => f.id === id && !f.deletedAt))
+    .filter((f): f is FileRecord => !!f)
+    .map((f) => toFile(db, f));
+  return { ...m, sender: summaryOf(db, senderId), attachments };
 }
+
+/** `url` is the API download path (auth required), exactly as a real backend would return it. */
+export function toFile(db: Db, f: FileRecord): FileItem {
+  const current = f.versions.at(-1)!;
+  return {
+    id: f.id,
+    projectId: f.projectId,
+    taskId: f.taskId,
+    messageId: f.messageId,
+    name: f.name,
+    mimeType: current.mimeType,
+    sizeBytes: current.sizeBytes,
+    url: `/api/v1/files/${f.id}/download`,
+    thumbnailUrl: null,
+    uploadedBy: summaryOf(db, current.uploadedById),
+    version: current.version,
+    createdAt: f.createdAt,
+  };
+}
+
+export const toTimeEntry = (
+  db: Db,
+  { userId, deletedAt: _d, ...e }: TimeEntryRecord,
+): TimeEntry => ({
+  ...e,
+  user: summaryOf(db, userId),
+});
 
 export function toChannel(db: Db, c: ChannelRecord, viewerId: string): Channel {
   const msgs = db.messages.filter((m) => m.channelId === c.id);

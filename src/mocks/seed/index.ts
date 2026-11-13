@@ -3,6 +3,7 @@ import { seedMessages } from './messages';
 import { seedProjects } from './projects';
 import { createRng } from './rng';
 import { seedTaskDetails } from './task-details';
+import { seedTimeAndFiles } from './time-files';
 import { seedUpdates } from './updates';
 import { seedRoles, seedUsers } from './users';
 
@@ -20,6 +21,13 @@ export function createSeed(now: Date): Omit<Db, 'version'> {
   const details = seedTaskDetails(rng, now, projects.tasks, users, membersOf);
   const updates = seedUpdates(rng, now, { ...projects, ...details, users });
   const chat = seedMessages(rng, now, users, projects.channels);
+  const channels = [...projects.channels, ...chat.channels];
+  const timeFiles = seedTimeAndFiles(rng, now, {
+    users,
+    ...projects,
+    messages: chat.messages,
+    channels,
+  });
   return {
     users,
     roles: seedRoles(rng),
@@ -34,8 +42,9 @@ export function createSeed(now: Date): Omit<Db, 'version'> {
       a.createdAt.localeCompare(b.createdAt),
     ),
     notificationPrefs: {},
-    channels: [...projects.channels, ...chat.channels],
+    channels,
     messages: chat.messages,
     channelStates: chat.channelStates,
+    ...timeFiles,
   };
 }

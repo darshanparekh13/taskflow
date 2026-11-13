@@ -6,7 +6,7 @@ import { getDb } from '../db';
 import { ok } from '../http';
 import type { MockRouter } from '../router';
 import { channelsOf } from '../chat-ops';
-import { toMessage, toProject, toTask, toUserSummary } from '../serialize';
+import { toFile, toMessage, toProject, toTask, toUserSummary } from '../serialize';
 import { parseBody } from '../validate';
 
 const MAX = 5;
@@ -54,8 +54,18 @@ export function registerSearch(router: MockRouter) {
             .slice(0, MAX)
             .map(toUserSummary)
         : [],
-      // shortcut: files arrive in Phase 6; extended there
-      files: [],
+      files: wanted.has('file')
+        ? alive(db.files)
+            .filter(
+              (f) =>
+                has(f.name) &&
+                (f.projectId
+                  ? ids.has(f.projectId)
+                  : db.messages.some((m) => m.id === f.messageId && myChannels.has(m.channelId))),
+            )
+            .slice(0, MAX)
+            .map((f) => toFile(db, f))
+        : [],
       messages: wanted.has('message')
         ? db.messages
             .filter((m) => myChannels.has(m.channelId) && !m.deletedAt && has(m.body))

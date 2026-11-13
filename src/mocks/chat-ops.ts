@@ -43,6 +43,7 @@ export const channelLabel = (channel: ChannelRecord) =>
 
 interface MessageInput {
   body: string;
+  attachmentIds?: string[];
   replyToMessageId?: string | null;
   mentions?: string[];
 }
@@ -65,12 +66,29 @@ export function createMessage(
   const mentions = [...new Set(input.mentions ?? [])].filter((id) =>
     channel.memberIds.includes(id),
   );
+  // attachments: files the sender uploaded, not yet sent, from this channel's project (or none)
+  const files = (input.attachmentIds ?? []).map((id) =>
+    db.files.find((f) => f.id === id && !f.deletedAt),
+  );
+  if (
+    files.some(
+      (f) =>
+        !f ||
+        f.messageId ||
+        f.versions[0]!.uploadedById !== sender.id ||
+        (f.projectId && f.projectId !== channel.projectId),
+    )
+  ) {
+    fail('VALIDATION_ERROR', 'Attachments must be your own new uploads', [
+      { field: 'attachmentIds', message: 'Invalid attachment' },
+    ]);
+  }
   const message: MessageRecord = {
     id: newId(),
     channelId: channel.id,
     senderId: sender.id,
     body: input.body,
-    attachmentIds: [],
+    attachmentIds: input.attachmentIds ?? [],
     replyToMessageId: input.replyToMessageId ?? null,
     mentions,
     reactions: [],
@@ -79,6 +97,7 @@ export function createMessage(
     createdAt: nowIso(),
   };
   db.messages.push(message);
+  for (const f of files) f!.messageId = message.id;
   stateOf(sender.id, channel.id).lastReadAt = message.createdAt; // your own message is read
   emit(channel.memberIds, { type: 'message.created', data: toMessage(db, message) });
 

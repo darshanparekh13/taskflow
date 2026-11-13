@@ -1,5 +1,6 @@
 import type { MockRouter } from '../router';
 import { registerAuth } from './auth';
+import { registerFiles } from './files';
 import { registerMembers } from './members';
 import { registerMessaging } from './messaging';
 import { registerNotifications } from './notifications';
@@ -10,6 +11,7 @@ import { registerStatusUpdates } from './status-updates';
 import { registerTaskActions } from './task-actions';
 import { registerTaskChildren } from './task-children';
 import { registerTasks } from './tasks';
+import { registerTime } from './time';
 import { registerUsers } from './users';
 
 /** Each API_SPEC section 4.x registers its routes here. */
@@ -25,5 +27,7 @@ export function registerHandlers(router: MockRouter) {
   registerStatusUpdates(router); // 4.10
   registerMessaging(router); // 4.11
   registerNotifications(router); // 4.12 + 4.13
+  registerTime(router); // 4.14
+  registerFiles(router); // 4.15
   registerSearch(router); // 4.17
 }
