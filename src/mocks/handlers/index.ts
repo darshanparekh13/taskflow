@@ -5,8 +5,10 @@ import { registerMembers } from './members';
 import { registerMessaging } from './messaging';
 import { registerNotifications } from './notifications';
 import { registerProjects } from './projects';
+import { registerReports } from './reports';
 import { registerSearch } from './search';
 import { registerStages } from './stages';
+import { registerSystem } from './system';
 import { registerStatusUpdates } from './status-updates';
 import { registerTaskActions } from './task-actions';
 import { registerTaskChildren } from './task-children';
@@ -29,5 +31,7 @@ export function registerHandlers(router: MockRouter) {
   registerNotifications(router); // 4.12 + 4.13
   registerTime(router); // 4.14
   registerFiles(router); // 4.15
+  registerReports(router); // 4.16
   registerSearch(router); // 4.17
+  registerSystem(router); // mock-only dev controls
 }

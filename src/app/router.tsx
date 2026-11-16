@@ -1,14 +1,8 @@
-import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AdminIndex, RequireAuth, RequireGuest, RequirePermission } from './guards';
 import { AppLayout } from './layouts/AppLayout';
 import { SubNavLayout } from './layouts/SubNavLayout';
 import { RouteError } from './RouteError';
-
-const comingSoon = (path: string, title: string, phase: number): RouteObject => ({
-  path,
-  handle: { title, phase },
-  lazy: () => import('./pages/ComingSoonPage'),
-});
 
 export const router = createBrowserRouter([
   {
@@ -34,11 +28,7 @@ export const router = createBrowserRouter([
             element: <AppLayout />,
             errorElement: <RouteError />,
             children: [
-              {
-                index: true,
-                handle: { title: 'Dashboard', phase: 7 },
-                lazy: () => import('./pages/ComingSoonPage'),
-              },
+              { index: true, lazy: () => import('@/features/dashboard/pages/DashboardPage') },
               { path: 'my-tasks', lazy: () => import('@/features/tasks/pages/MyTasksPage') },
               { path: 'tasks/:taskId', lazy: () => import('@/features/tasks/pages/TaskPage') },
               { path: 'projects', lazy: () => import('@/features/projects/pages/ProjectsPage') },
@@ -87,7 +77,7 @@ export const router = createBrowserRouter([
                 lazy: () => import('@/features/notifications/pages/NotificationsPage'),
               },
               { path: 'time', lazy: () => import('@/features/time/pages/TimesheetPage') },
-              comingSoon('reports', 'Reports', 7),
+              { path: 'reports', lazy: () => import('@/features/reports/pages/ReportsPage') },
               { path: 'files', lazy: () => import('@/features/files/pages/FilesPage') },
               { path: 'team', lazy: () => import('@/features/users/pages/TeamPage') },
               {
@@ -121,6 +111,7 @@ export const router = createBrowserRouter([
                         items={[
                           { to: 'users', label: 'Users' },
                           { to: 'roles', label: 'Roles & permissions' },
+                          { to: 'system', label: 'System' },
                         ]}
                       />
                     ),
@@ -143,6 +134,16 @@ export const router = createBrowserRouter([
                           {
                             index: true,
                             lazy: () => import('@/features/roles/pages/AdminRolesPage'),
+                          },
+                        ],
+                      },
+                      {
+                        path: 'system',
+                        element: <RequirePermission any={['role.manage']} />,
+                        children: [
+                          {
+                            index: true,
+                            lazy: () => import('@/features/system/pages/SystemPage'),
                           },
                         ],
                       },

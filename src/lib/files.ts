@@ -58,3 +58,10 @@ export function fileKind(mime: string): FileKind {
   if (mime.includes('zip')) return 'archive';
   return 'other';
 }
+
+/** Hands a blob to the browser as a download. */
+export function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

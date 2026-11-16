@@ -111,13 +111,11 @@ test('send a chat message with an attachment', async ({ page }) => {
     .getByRole('navigation', { name: 'Conversations' })
     .getByRole('link', { name: 'Engineering' })
     .click();
-  await page
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'diagram.svg',
-      mimeType: 'image/svg+xml',
-      buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'),
-    });
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'diagram.svg',
+    mimeType: 'image/svg+xml',
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'),
+  });
   await expect(page.getByRole('list', { name: 'Attachments to send' })).toContainText(
     'diagram.svg',
   );

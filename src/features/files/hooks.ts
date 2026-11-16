@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/apiClient';
+import { saveBlob } from '@/lib/files';
 import type { FileItem, ProjectFilesQuery, Success } from '@/types/api';
 
 export interface UploadTarget {
@@ -96,9 +97,5 @@ export function useFileObjectUrl(file: FileItem | null) {
 }
 
 export async function downloadFile(file: Pick<FileItem, 'id' | 'name'>) {
-  const blob = await filesApi.download(file.id);
-  const url = URL.createObjectURL(blob);
-  const a = Object.assign(document.createElement('a'), { href: url, download: file.name });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveBlob(await filesApi.download(file.id), file.name);
 }

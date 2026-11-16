@@ -36,6 +36,11 @@
     --priority-medium: 217 91% 55%;
     --priority-high: 25 95% 50%;
     --priority-urgent: 0 72% 51%;
+
+    --chart-1: 215 16% 55%;
+    --chart-2: 243 75% 59%;
+    --chart-3: 38 92% 50%;
+    --chart-4: 142 71% 36%;
   }
 
   .dark {
@@ -69,6 +74,11 @@
     --priority-medium: 217 91% 65%;
     --priority-high: 25 95% 58%;
     --priority-urgent: 0 75% 60%;
+
+    --chart-1: 215 14% 60%;
+    --chart-2: 243 85% 68%;
+    --chart-3: 38 92% 55%;
+    --chart-4: 142 60% 45%;
   }
 
   * {
